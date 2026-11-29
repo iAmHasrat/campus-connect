@@ -1,5 +1,4 @@
 import pytest
-from unittest.mock import AsyncMock, patch
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -22,23 +21,6 @@ engine = create_engine(
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
-@pytest.fixture(autouse=True)
-def mock_email_service():
-    """
-    Mock email delivery for the entire test suite.
-
-    Prevents any real SMTP connections or terminal OTP simulation during automated
-    tests. Tests that need to assert on email sending can override this fixture
-    locally or use unittest.mock.patch directly.
-    """
-    with patch(
-        "app.services.email_service.send_verification_otp_email",
-        new_callable=AsyncMock,
-        return_value=True,
-    ):
-        yield
-
-
 @pytest.fixture(scope="session", autouse=True)
 def setup_database():
     Base.metadata.create_all(bind=engine)
@@ -56,17 +38,6 @@ def manage_rate_limiting():
     yield
     settings.rate_limit_enabled = original
     limiter.reset()
-
-
-@pytest.fixture(autouse=True)
-def manage_email_verification():
-    """Enable auto-verification by default for legacy tests (e.g. posts, messages,
-    announcements, community) whose setup steps register and immediately log in.
-    Targeted email verification tests in test_email_verification.py disable this explicitly."""
-    original = getattr(settings, "auto_verify_email_on_register", False)
-    settings.auto_verify_email_on_register = True
-    yield
-    settings.auto_verify_email_on_register = original
 
 
 @pytest.fixture(autouse=True)

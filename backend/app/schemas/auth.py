@@ -1,5 +1,5 @@
-import re
 from typing import Optional
+from app.core.config import settings
 from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
 
@@ -15,53 +15,22 @@ class RegisterRequest(BaseModel):
     email: EmailStr = Field(..., description="Valid institutional Thapar email address (@thapar.edu)")
     password: str = Field(..., min_length=8, max_length=128, description="Password with minimum 8 characters")
 
-    @field_validator("email", mode="before")
+    @field_validator("email")
     @classmethod
-    def normalize_and_validate_email(cls, v: str) -> str:
-        if isinstance(v, str):
-            v = v.strip().lower()
-            from app.core.config import settings
-            allowed = [d.lower() for d in settings.allowed_email_domains] if settings.allowed_email_domains else ["thapar.edu"]
-            domain = v.split("@")[-1]
-            if domain not in allowed:
-                raise ValueError(f"Registration is restricted to official Thapar email addresses (@{', @'.join(allowed)})")
-        return v
-
+    def normalize_and_validate_email(cls, email: str) -> str:
+        email = email.lower()
+        allowed = ["thapar.edu"]
+        if settings.environment != "production" and settings.allowed_email_domains:
+            allowed = [domain.lower() for domain in settings.allowed_email_domains]
+        if email.rsplit("@", 1)[1] not in allowed:
+            raise ValueError(f"Registration is restricted to institutional email addresses (@{', @'.join(allowed)})")
+        return email
 
 class RegisterResponse(BaseModel):
     message: str
     user_id: int
     email: str
-    verification_required: bool = True
-
-
-class VerifyOtpRequest(BaseModel):
-    email: EmailStr = Field(..., description="Registered email address")
-    otp: str = Field(..., min_length=6, max_length=6, pattern=r"^\d{6}$", description="6-digit verification code")
-
-    @field_validator("email", mode="before")
-    @classmethod
-    def normalize_email(cls, v: str) -> str:
-        if isinstance(v, str):
-            return v.strip().lower()
-        return v
-
-
-class ResendOtpRequest(BaseModel):
-    email: EmailStr = Field(..., description="Registered email address")
-
-    @field_validator("email", mode="before")
-    @classmethod
-    def normalize_email(cls, v: str) -> str:
-        if isinstance(v, str):
-            return v.strip().lower()
-        return v
-
-
-class OtpActionResponse(BaseModel):
-    message: str
-    cooldown_seconds: int = 60
-    email: Optional[str] = None
+    verification_required: bool = False
 
 
 class LoginRequest(BaseModel):

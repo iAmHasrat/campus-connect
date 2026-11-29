@@ -193,64 +193,17 @@ docker compose --env-file .env.prod up -d --build
 | `RATE_LIMIT_ENABLED` | No | `true` | Enable sliding-window rate limiter |
 | `RATE_LIMIT_AUTH_PER_MINUTE` | No | `15` | Max auth requests per IP per minute |
 | `RATE_LIMIT_DEFAULT_PER_MINUTE` | No | `60` | Max general requests per IP per minute |
-| `ALLOWED_EMAIL_DOMAINS` | No | `thapar.edu` | Restrict registration to institutional email domains |
-| `EMAIL_OTP_SECRET` | **Yes (Prod)** | — | Dedicated HMAC-SHA256 secret for OTP cryptographic hashing |\n| `SMTP_HOST` | **Yes (Prod)** | `\"\"` | SMTP mail server hostname. When empty in development, OTP is printed to the backend terminal instead. In production, this must be set — silent fallback is prohibited. |\n| `SMTP_PORT` | No | `587` | SMTP port: `587` for STARTTLS (Gmail, Outlook), `465` for SSL |\n| `SMTP_USERNAME` | No | `\"\"` | SMTP login username (for Gmail: your Gmail address) |\n| `SMTP_PASSWORD` | No | `\"\"` | SMTP password. **For Gmail: use an App Password, not your account password.** See Gmail App Password setup below. |\n| `SMTP_FROM_EMAIL` | No | `noreply@campusconnect.thapar.edu` | Sender email address shown in the From field |\n| `SMTP_FROM_NAME` | No | `Campus Connect` | Sender display name |\n| `SMTP_USE_TLS` | No | `true` | Enforce STARTTLS on port 587 connections |\n| `SMTP_TIMEOUT_SECONDS` | No | `15` | SMTP connection timeout in seconds |
+| `ALLOWED_EMAIL_DOMAINS` | No | `thapar.edu` | Development/test allowlist. Production accepts thapar.edu only. |
 | `UVICORN_WORKERS` | No | `1` | Uvicorn worker count (keep at 1 for WebSocket) |
 | `HOST_PORT` | No | `80` | Host port mapped to Nginx |
 
 ---
 
-## 5. Email Verification — Gmail SMTP Setup
+## 5. Student Registration and Sign-in
 
-Campus Connect sends 6-digit OTP verification codes to the registering student's
-email inbox. For real email delivery (required in production, optional in development),
-configure SMTP credentials.
+Students can register with an address ending in `@thapar.edu` and sign in immediately with their email and password. Existing active accounts that were waiting for an OTP can sign in with their original passwords. Registration does not send email or verify mailbox ownership.
 
-### Gmail App Password (Recommended)
-
-Gmail requires an **App Password** — not your regular Gmail password.
-
-1. Sign in at **[myaccount.google.com/security](https://myaccount.google.com/security)**
-2. Enable **2-Step Verification** if not already on.
-3. Search for **"App passwords"** → click **Create**.
-4. Name it `Campus Connect` → click **Create**.
-5. Copy the 16-character password (e.g. `abcd efgh ijkl mnop`).
-
-Add to your `.env` (or deployment environment variables):
-
-```env
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_USERNAME=your-gmail@gmail.com
-SMTP_PASSWORD=abcd efgh ijkl mnop
-SMTP_FROM_EMAIL=your-gmail@gmail.com
-SMTP_FROM_NAME=Campus Connect
-SMTP_USE_TLS=true
-SMTP_TIMEOUT_SECONDS=15
-```
-
-> [!IMPORTANT]
-> Never commit your Gmail App Password to version control. Store it only in your
-> local `.env` file (which is in `.gitignore`) or in your hosting provider's
-> secret/environment variable manager.
-
-> [!NOTE]
-> OTPs are sent **FROM** the configured Gmail **TO** the registering student's
-> `@thapar.edu` inbox. The student must have a real, accessible `@thapar.edu`
-> email address to receive the code.
-
-### Development without SMTP
-
-In development, leave `SMTP_HOST` empty. The OTP will be printed to the backend
-terminal instead of sending an email, so you can test the full registration flow
-without an SMTP server.
-
-### Production requirement
-
-In production, `SMTP_HOST` must be set. The application raises an error if SMTP
-is unconfigured and an OTP is requested — silent fallback is not permitted.
-
----
+For the deployed app, redeploy both the Render backend and the Vercel frontend. Confirm the frontend's `VITE_API_URL` points to the backend's `/api/v1` base URL.
 
 ## 6. Database Migration Procedures
 

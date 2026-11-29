@@ -27,18 +27,6 @@ class Settings(BaseSettings):
     trusted_proxies: Union[List[str], str] = ["127.0.0.1", "::1"]
     allowed_email_domains: Union[List[str], str] = ["thapar.edu"]
 
-    # Email Verification & SMTP Settings
-    auto_verify_email_on_register: bool = False
-    email_otp_secret: str = ""
-    smtp_host: str = ""
-    smtp_port: int = 587
-    smtp_username: str = ""
-    smtp_password: str = ""
-    smtp_from_email: str = "noreply@campusconnect.thapar.edu"
-    smtp_from_name: str = "Campus Connect"
-    smtp_use_tls: bool = True
-    smtp_timeout_seconds: int = 10
-
     model_config = SettingsConfigDict(
         env_file=(".env", "backend/.env"),
         extra="ignore",
@@ -79,15 +67,6 @@ class Settings(BaseSettings):
             raise ValueError(
                 "Insecure CORS configuration: Wildcard '*' cannot be used when credentials are supported. "
                 "Specify explicit origin URLs."
-            )
-        # Ensure email_otp_secret has a cryptographically sound fallback if omitted in development
-        if not self.email_otp_secret:
-            self.email_otp_secret = f"{self.jwt_secret_key}-campus-connect-otp-pepper"
-
-        # Security hardening: auto_verify_email_on_register can NEVER be enabled in production
-        if self.environment == "production" and getattr(self, "auto_verify_email_on_register", False):
-            raise ValueError(
-                "CRITICAL SECURITY VIOLATION: auto_verify_email_on_register cannot be enabled in production environment."
             )
         return self
 

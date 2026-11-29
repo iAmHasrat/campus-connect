@@ -21,7 +21,6 @@ const Resources = lazy(() => import("./pages/Resources"));
 const Settings = lazy(() => import("./pages/Settings"));
 const Login = lazy(() => import("./pages/Login"));
 const Register = lazy(() => import("./pages/Register"));
-const VerifyOtp = lazy(() => import("./pages/VerifyOtp"));
 const Landing = lazy(() => import("./pages/Landing"));
 const AdminLogin = lazy(() => import("./pages/AdminLogin"));
 
@@ -36,7 +35,7 @@ export default function App() {
               <Route path="/welcome" element={<Landing />} />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
-              <Route path="/verify-otp" element={<VerifyOtp />} />
+              <Route path="/verify-otp" element={<Navigate to="/login" replace />} />
               <Route path="/admin/login" element={<AdminLogin />} />
 
               {/* Protected routes */}
