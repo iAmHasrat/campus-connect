@@ -9,7 +9,7 @@ function Login() {
   const location = useLocation();
   const { login } = useAuth();
 
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(location.state?.email ?? "");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -55,7 +55,7 @@ function Login() {
       const message =
         typeof rawDetail === "string"
           ? rawDetail
-          : (rawDetail?.message || "Unable to sign in. Please check your credentials.");
+          : (rawDetail?.[0]?.msg || (err.response ? "Unable to sign in." : "Unable to reach the sign-in service. Please try again."));
 
       setError(message);
     } finally {
@@ -157,16 +157,6 @@ function Login() {
             {error && (
               <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
                 <p>{error}</p>
-                {error.toLowerCase().includes("verification") && (
-                  <div className="mt-2 pt-2 border-t border-red-200">
-                    <Link
-                      to={`/verify-otp?email=${encodeURIComponent(email.trim().toLowerCase())}`}
-                      className="font-semibold text-red-800 hover:underline inline-flex items-center gap-1"
-                    >
-                      Verify your email now &rarr;
-                    </Link>
-                  </div>
-                )}
               </div>
             )}
 

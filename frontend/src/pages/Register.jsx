@@ -37,7 +37,7 @@ function Register() {
     setError("");
 
     const normalizedEmail = form.email.trim().toLowerCase();
-    if (!/^[a-zA-Z0-9._%+-]+@thapar\.edu$/.test(normalizedEmail)) {
+    if (!normalizedEmail.endsWith("@thapar.edu")) {
       setError("Registration is restricted to official Thapar email addresses (@thapar.edu)");
       return;
     }
@@ -52,13 +52,16 @@ function Register() {
         username: form.username.trim(),
       });
 
-      navigate(`/verify-otp?email=${encodeURIComponent(normalizedEmail)}`);
+      navigate("/login", {
+        replace: true,
+        state: { email: normalizedEmail, message: "Account created. Sign in with your email and password." },
+      });
     } catch (err) {
       const rawDetail = err.response?.data?.detail;
       const message =
         typeof rawDetail === "string"
           ? rawDetail
-          : (rawDetail?.message || "Unable to create your account.");
+          : (rawDetail?.[0]?.msg || "Unable to create your account.");
 
       setError(message);
     } finally {
@@ -140,16 +143,6 @@ function Register() {
             {error && (
               <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
                 <p>{error}</p>
-                {error.toLowerCase().includes("verification") && (
-                  <div className="mt-2 pt-2 border-t border-red-200">
-                    <Link
-                      to={`/verify-otp?email=${encodeURIComponent(form.email.trim().toLowerCase())}`}
-                      className="font-semibold text-red-800 hover:underline inline-flex items-center gap-1"
-                    >
-                      Go to Verification Page &rarr;
-                    </Link>
-                  </div>
-                )}
               </div>
             )}
 
