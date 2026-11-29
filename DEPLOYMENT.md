@@ -203,7 +203,7 @@ docker compose --env-file .env.prod up -d --build
 
 Students can register with an address ending in `@thapar.edu` and sign in immediately with their email and password. Existing active accounts that were waiting for an OTP can sign in with their original passwords. Registration does not send email or verify mailbox ownership.
 
-For the deployed app, redeploy both the Render backend and the Vercel frontend. Confirm the frontend's `VITE_API_URL` points to the backend's `/api/v1` base URL.
+For the deployed app, redeploy both the Render backend and the Vercel frontend. Set the Vercel project root to `frontend`. The Vercel build sends REST requests through the same-origin `/api/v1` rewrite in `frontend/vercel.json`. Update the rewrite destination if the Render hostname changes. For live messaging, set `VITE_WS_URL` to the backend WebSocket URL ending in `/ws`, or keep `VITE_API_URL` set to the Render backend for WebSocket host discovery.
 
 ## 6. Database Migration Procedures
 
@@ -275,7 +275,7 @@ alembic upgrade head
 5. Create a **Static Site** for the frontend:
    - Build command: `npm ci && npm run build`
    - Publish directory: `dist`
-6. Set `VITE_API_URL` to your Render backend URL during frontend build.
+6. Set `VITE_API_URL` to your Render backend URL ending in `/api/v1`. Add the frontend origin to the backend service’s `CORS_ORIGINS`.
 
 **Limitation:** Free services spin down after 15 minutes; first request after sleep takes ~30s.
 
