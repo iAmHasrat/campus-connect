@@ -23,6 +23,14 @@ import api from "../api/client";
 // Utility helpers
 // ---------------------------------------------------------------------------
 
+async function fetchPosts(params) {
+  const { data } = await api.get("/posts", { params });
+  if (!Array.isArray(data?.posts) || !Number.isInteger(data.total) || data.total < 0) {
+    throw new Error("Unexpected community feed response");
+  }
+  return data;
+}
+
 function formatRelativeTime(dateStr) {
   const date = new Date(dateStr);
   const now = new Date();
@@ -199,7 +207,7 @@ function PostComposer({ currentUser, onPostCreated }) {
       if (urlCheck.normalized) {
         payload.image_url = urlCheck.normalized;
       }
-      const res = await api.post("/posts/", payload);
+      const res = await api.post("/posts", payload);
       setContent("");
       setImageUrl("");
       setShowImageInput(false);
@@ -1142,10 +1150,10 @@ export default function Community() {
         if (debouncedSearch) {
           params.search = debouncedSearch;
         }
-        const res = await api.get("/posts/", { params });
+        const { posts, total } = await fetchPosts(params);
         if (!cancelled) {
-          setPosts(res.data.posts);
-          setTotal(res.data.total);
+          setPosts(posts);
+          setTotal(total);
         }
       } catch {
         if (!cancelled) setError("Failed to load community posts. Please try again.");
@@ -1168,9 +1176,9 @@ export default function Community() {
       if (debouncedSearch) {
         params.search = debouncedSearch;
       }
-      const res = await api.get("/posts/", { params });
-      setPosts((prev) => [...prev, ...res.data.posts]);
-      setTotal(res.data.total);
+      const data = await fetchPosts(params);
+      setPosts((prev) => [...prev, ...data.posts]);
+      setTotal(data.total);
     } catch {
       showToast("Failed to load more posts", "error");
     } finally {

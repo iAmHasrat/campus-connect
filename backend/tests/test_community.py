@@ -34,15 +34,17 @@ def _register_and_login(client, suffix: str) -> tuple[dict, dict]:
 # Test: Post lifecycle (create, list, get, update, delete)
 # ---------------------------------------------------------------------------
 
-def test_post_create_list_get(client):
+@pytest.mark.parametrize("collection", ["/api/v1/posts", "/api/v1/posts/"])
+def test_post_create_list_get(client, collection):
     """P3-01/06: Create a post and retrieve it."""
     user, headers = _register_and_login(client, "post_alpha")
 
     # Create
     create_res = client.post(
-        "/api/v1/posts/",
+        collection,
         json={"content": "Hello, Campus Connect! #welcome"},
         headers=headers,
+        follow_redirects=False,
     )
     assert create_res.status_code == 201
     post = create_res.json()
@@ -54,7 +56,7 @@ def test_post_create_list_get(client):
     post_id = post["id"]
 
     # List — should include the post
-    list_res = client.get("/api/v1/posts/", headers=headers)
+    list_res = client.get(collection, headers=headers, follow_redirects=False)
     assert list_res.status_code == 200
     list_data = list_res.json()
     assert list_data["total"] >= 1

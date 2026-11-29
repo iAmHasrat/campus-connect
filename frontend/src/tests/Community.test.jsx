@@ -65,12 +65,12 @@ describe("Community page", () => {
 
   it("loads feed posts and supports debounced keyword search and clear search", async () => {
     api.get.mockImplementation((url, config) => {
-      if (url === "/posts/" && config?.params?.search === "hackathon") {
+      if (url === "/posts" && config?.params?.search === "hackathon") {
         return Promise.resolve({
           data: { posts: [samplePosts[0]], total: 1 },
         });
       }
-      if (url === "/posts/" && config?.params?.search === "nonexistent") {
+      if (url === "/posts" && config?.params?.search === "nonexistent") {
         return Promise.resolve({
           data: { posts: [], total: 0 },
         });
@@ -91,7 +91,7 @@ describe("Community page", () => {
 
     await waitFor(
       () => {
-        expect(api.get).toHaveBeenCalledWith("/posts/", {
+        expect(api.get).toHaveBeenCalledWith("/posts", {
           params: { skip: 0, limit: 10, search: "hackathon" },
         });
       },
@@ -112,6 +112,19 @@ describe("Community page", () => {
     await waitFor(() => {
       expect(screen.getByText("Looking for study group in library")).toBeInTheDocument();
     });
+  });
+
+  it("shows a retry state when the feed URL returns HTML", async () => {
+    api.get
+      .mockResolvedValueOnce({ data: "<!doctype html><html></html>" })
+      .mockResolvedValueOnce({ data: { posts: samplePosts, total: 2 } });
+
+    const user = userEvent.setup();
+    render(<Community />);
+
+    expect(await screen.findByText("Failed to load community posts. Please try again.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("Annual Hackathon starts Friday!")).toBeInTheDocument();
   });
 
   it("allows author to edit post content and image URL while hiding controls on peer posts", async () => {
@@ -200,7 +213,7 @@ describe("Community page", () => {
     await user.click(submitBtn);
 
     await waitFor(() => {
-      expect(api.post).toHaveBeenCalledWith("/posts/", {
+      expect(api.post).toHaveBeenCalledWith("/posts", {
         content: "Check out this robotics lab update!",
         image_url: "https://example.com/lab.jpg",
       });
