@@ -34,4 +34,4 @@ websockets>=12.0.0
 pytest>=8.0.0
 httpx>=0.28.0
 # Dev/test only — browser E2E (install with: python -m pip install playwright && python -m playwright install chrome)
-playwright==1.49.0
+
