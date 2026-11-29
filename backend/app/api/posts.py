@@ -117,8 +117,9 @@ def _get_post_or_404(post_id: int, db: Session) -> Post:
 # POST /posts — Create a post
 # ---------------------------------------------------------------------------
 
+@router.post("/", response_model=PostResponse, status_code=status.HTTP_201_CREATED, include_in_schema=False)
 @router.post(
-    "/",
+    "",
     response_model=PostResponse,
     status_code=status.HTTP_201_CREATED,
     summary="Create a new community post",
@@ -144,8 +145,9 @@ def create_post(
 # GET /posts — List posts (paginated, keyword-searchable, newest first)
 # ---------------------------------------------------------------------------
 
+@router.get("/", response_model=PostListResponse, include_in_schema=False)
 @router.get(
-    "/",
+    "",
     response_model=PostListResponse,
     summary="List community posts (paginated, keyword searchable, newest first)",
 )
