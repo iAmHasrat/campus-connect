@@ -2,6 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
+      "source": "/api/v1/:path*",
+      "destination": "https://campus-connect-api-4hqg.onrender.com/api/v1/:path*"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
@@ -33,6 +37,6 @@
         }
       ]
     }
-  ]
+  ],
+  "buildCommand": "npm run build -- --mode vercel"
 }
-
