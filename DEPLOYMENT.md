@@ -382,6 +382,18 @@ docker compose exec db psql -U cc_user -d campus_connect \
     -c "SELECT id, email, full_name, role, is_active FROM users ORDER BY id;"
 ```
 
+### Runbook: Create a dedicated administrator
+
+Public sign-up creates student accounts. Provision a new administrator from a trusted backend environment with the deployed service's database settings. Use an email and username that are available, and run the following command from `backend/`:
+
+```bash
+python -m app.cli create-admin
+```
+
+The command prompts for the password. For Render deployments, run it from the backend service shell if available, or run it locally with the production `DATABASE_URL` and backend configuration loaded from a private environment. A local development database creates the account only on that database.
+
+After provisioning, open `/admin/login` on the live site and use the new account's email and password. To reuse an existing student account, use an explicit role change on the correct database after confirming ownership of that account. The create command rejects duplicate emails and usernames.
+
 ### Runbook: Promote a user to admin
 
 ```bash
