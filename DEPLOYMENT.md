@@ -394,6 +394,16 @@ The command prompts for the password. For Render deployments, run it from the ba
 
 After provisioning, open `/admin/login` on the live site and use the new account's email and password. To reuse an existing student account, use an explicit role change on the correct database after confirming ownership of that account. The create command rejects duplicate emails and usernames.
 
+### Runbook: Reset an administrator password
+
+From the backend directory in a trusted terminal connected to the production database, run:
+
+```bash
+python -m app.cli reset-admin-password --email your-admin@example.com
+```
+
+The command prompts for the new password, revokes existing sessions, and records the reset. If the account does not exist, follow the dedicated administrator provisioning runbook above. If the account exists as a student, verify ownership before making an explicit role change.
+
 ### Runbook: Promote a user to admin
 
 ```bash
