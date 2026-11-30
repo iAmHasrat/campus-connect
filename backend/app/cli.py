@@ -11,6 +11,7 @@ from datetime import datetime
 import getpass
 import re
 import sys
+import warnings
 from typing import Optional
 
 from sqlalchemy import select
@@ -119,6 +120,51 @@ def create_admin_account(
         db.close()
 
 
+def reset_admin_password(email: str, password: str, confirm_password: str) -> None:
+    email = validate_email(email)
+    validate_password(password)
+    if password != confirm_password:
+        raise ValueError("Passwords do not match.")
+
+    with SessionLocal() as db:
+        admin = db.scalar(select(User).where(User.email == email).with_for_update())
+        if admin is None or admin.role not in ("admin", "administrator"):
+            raise ValueError("No administrator account found for that email.")
+        if not admin.is_active:
+            raise ValueError("This administrator account is inactive.")
+
+        admin.password_hash = hash_password(password)
+        admin.token_version += 1
+        db.add(
+            ModerationLog(
+                admin_id=admin.id,
+                action="cli_reset_admin_password",
+                target_type="user",
+                target_id=admin.id,
+                notes="Administrator password reset via CLI.",
+            )
+        )
+        db.commit()
+
+
+def handle_reset_admin_password(args: argparse.Namespace) -> int:
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", getpass.GetPassWarning)
+            password = getpass.getpass("New administrator password: ")
+            confirm_password = getpass.getpass("Confirm new password: ")
+        reset_admin_password(args.email, password, confirm_password)
+    except (getpass.GetPassWarning, EOFError):
+        print("[ERROR] Run this command in an interactive terminal.", file=sys.stderr)
+        return 1
+    except ValueError as exc:
+        print(f"[ERROR] {exc}", file=sys.stderr)
+        return 1
+
+    print("[SUCCESS] Administrator password reset. Previous sessions were invalidated.")
+    return 0
+
+
 def handle_create_admin(args: argparse.Namespace) -> int:
     print("\n==========================================")
     print(" Campus Connect - Admin Provisioning CLI")
@@ -184,10 +230,18 @@ def main() -> None:
     create_parser.add_argument("--email", dest="email", help="Administrator email address")
     create_parser.add_argument("--password", dest="password", help="Account password (omit for secure prompt)")
 
+    reset_parser = subparsers.add_parser(
+        "reset-admin-password",
+        help="Reset the password of an existing active administrator",
+    )
+    reset_parser.add_argument("--email", required=True, help="Administrator email address")
+
     args = parser.parse_args()
 
     if args.command == "create-admin":
         sys.exit(handle_create_admin(args))
+    elif args.command == "reset-admin-password":
+        sys.exit(handle_reset_admin_password(args))
     else:
         parser.print_help()
         sys.exit(1)
